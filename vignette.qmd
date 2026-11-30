@@ -529,7 +529,46 @@ bind_rows(
 Across nearly every neighborhood size, inverse-distance weighting outperforms or matches standard uniform voting on both classification accuracy and multi-class ROC-AUC. While standard KNN peaks earlier before gradually declining as distant neighbors dilute the majority vote at large $k$, inverse-distance weighting continues improving up to $k = 51$ (`0.7951` ROC-AUC vs. `0.792` for standard KNN) and maintains higher accuracy at larger neighborhoods by downweighting points far from the query song. This comparison motivates selecting the inverse-distance weighted KNN model at $k = 51$ for final evaluation on the held-out test set.
 
 ### Final Model Evaluation
-- Fit the winning model on the test set, report final accuracy/AUC, and plot a confusion matrix
+Based on our cross-validation results, we selected inverse-distance-weighted KNN with k = 51 as our best model. We evaluated it on the 540 songs in our test set using accuracy and ROC-AUC.
+
+```{r}
+#| label: final-test
+
+# Evaluate the selected model on the test set
+final_fit <- last_fit(
+  finalize_workflow(inv_wf, best_inv_k),
+  spotify_split,
+  metrics = metric_set(accuracy, roc_auc)
+)
+
+# Display the results
+collect_metrics(final_fit) |>
+  select(.metric, .estimate) |>
+  knitr::kable(digits = 3)
+```
+
+Our final model achieved an accuracy of 44.8%, meaning it correctly classified approximately 45% of the test songs. The ROC-AUC was 0.783, indicating that the model had some ability to distinguish between genres, even though many songs were classified incorrectly.
+
+### Confusion Matrix
+
+We use a confusion matrix to examine which Spotify genres are correctly classified and which are most frequently confused.
+
+```{r}
+#| label: final-confusion-matrix
+
+# Compare predicted genres to actual genres
+confusion <- collect_predictions(final_fit) |>
+  conf_mat(truth = playlist_genre, estimate = .pred_class)
+
+# Display confusion matrix and heatmap
+confusion
+autoplot(confusion, type = "heatmap")
+```
+
+The confusion matrix shows that the model performed best at classifying EDM, correctly identifying 52 out of 90 songs. It struggled most with Pop, correctly identifying only 24 out of 90 songs. In particular, 21 Pop songs were incorrectly classified as EDM, suggesting that some genres share similar audio characteristics.
+
 
 ## Conclusion & Limitations
-- Summarize key takeaways, when to use weighted KNN, and practical limitations (prediction speed, irrelevant features)
+Overall, inverse-distance-weighted KNN performed slightly better than standard KNN, with k = 51 producing the highest cross-validation ROC-AUC. Our final model achieved 44.8% accuracy on the test set, showing that KNN can identify some patterns in Spotify audio features but still struggles to distinguish between similar genres.
+
+One limitation is that many genres share overlapping audio characteristics, making classification difficult. Additionally, KNN is sensitive to feature scaling and the choice of k, and its predictions can become slower with larger datasets. Future improvements could include experimenting with different audio features or comparing KNN against other classification methods.
