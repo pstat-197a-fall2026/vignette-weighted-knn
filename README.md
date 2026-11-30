@@ -2,8 +2,15 @@
 Vignette on distance-weighted k-nearest neighbors classification and hyperparameter tuning in R using tidymodels.
 
 ## Contributors
+* Miles Reynolds
+* Nic Chan
+* Ruixi Zhang
+* Katrina Topchiyan
+* Daniel Nickolov
 
 ## Vignette Abstract
+
+This vignette provides an introduction to *k*-NN (k-Nearest Neighbor) categorical classification, including a background on the tuning of *k* and the methodology of deciding on a value of *k*. In this vignette, we experiment with tuning parameters of *k* to explore how it affects different measures of interest, such as ROC-AUC and predictive accuracy. In doing this, we ultimately decide on a best value of *k* and report findings for classification results. By the end of this vignette, the reader should  be able to understand the methodologies motivating *k*-NN, how to test different values of *k* and deciding on a final value, and interpreting the results with respect to its limitations.
 
 ## Repository Contents
 
