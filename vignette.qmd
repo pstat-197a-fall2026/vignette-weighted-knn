@@ -327,7 +327,8 @@ We fit a standard K-nearest neighbors classifier using the kknn engine with weig
 #| label: knn-tune
 k_values <- c(5, 15, 25, 31, 51, 71, 101)
 
-knn_spec <- nearest_neighbor(neighbors = tune(), weight_func = "rectangular") |>
+knn_spec <- nearest_neighbor(neighbors = tune(), 
+                             weight_func = "rectangular") |>
   set_engine("kknn") |>
   set_mode("classification")
 
@@ -398,7 +399,7 @@ best_row <- knn_results |> filter(k == best_k$neighbors)
 
 This chunk picks the winning neighborhood size, the k with the highest cross-validated ROC-AUC.
 
-Using mean ROC-AUC as the selection criterion, cross-validation favors k = 51 for the standard KNN model, which achieves a mean ROC-AUC of 0.792 and a mean accuracy of 0.461.
+Using mean ROC-AUC as the selection criterion, cross-validation favors $k = `r best_k$neighbors`$ for the standard KNN model, which achieves a mean ROC-AUC of `r round(best_row$mean_roc_auc, 3)` and a mean accuracy of `r round(best_row$mean_accuracy, 3)`.
 
 ### Inverse-Distance Weighted KNN with Tuned Neighborhood Size
 
