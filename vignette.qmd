@@ -12,6 +12,19 @@ execute:
   message: false
 ---
 
+```{r}
+#| label: draft-setup
+#| include: false
+
+library(tidymodels)
+library(tidyverse)
+library(kknn)
+
+setwd(here::here())
+source("scripts/drafts/split-and-recipe.R")
+
+```
+
 Brief description of general topic of vignette
 
 ## Conceptual Overview
@@ -34,10 +47,139 @@ Brief description of general topic of vignette
 - Some plots looking at the characteristics of the data
 
 ### Preprocessing & Train/Test Split
-- Do an 80/20 stratified split in R, set metadata columns to "ID" role, and apply step_normalize()
+```{r}
+#1 Loading processed Spotify sample and converting outcome to a factor
+spotify <- read_csv("data/processed/spotify_sample.csv") |>
+  mutate(playlist_genre = as.factor(playlist_genre))
 
-### Model Specification & Hyperparameter Tuning
-- Tune neighbors ($k$) and weight_func ("rectangular" vs. "inv") using 5-fold cross-validation (We are comparing "rectangular" (uniform) vs. "inv" (inverse-distance) across multiple values of $k$.)
+#2 Performing an 80/20 stratified train/test split
+set.seed(169)
+spotify_split <- initial_split(spotify, prop = 0.80, strata = playlist_genre)
+spotify_train <- training(spotify_split)
+spotify_test  <- testing(spotify_split)
+
+#Verifying class balance across training (360/genre) and testing (90/genre) sets (verified)
+spotify_train |> count(playlist_genre)
+spotify_test  |> count(playlist_genre)
+
+#3 Building preprocessing recipe:
+#    - Assigning "ID" roles to metadata so KNN ignores them in distance calculations (We might want to reference these later)
+#    - Standardizing all 9 numeric predictors (mean = 0, sd = 1) using training stats
+knn_rec <- recipe(playlist_genre ~ ., data = spotify_train) |>
+  update_role(track_id, track_name, track_artist, new_role = "ID") |>
+  step_normalize(all_numeric_predictors())
+
+knn_rec
+
+#4 Creating 5-fold stratified cross-validation resamples on the training data
+set.seed(169)
+spotify_folds <- vfold_cv(spotify_train, v = 5, strata = playlist_genre)
+```
+
+###  Standard KNN with Tuned Neighborhood Size
+
+We fit a standard K-nearest neighbors classifier using the kknn engine with weight_func = "rectangular". We then tune the number of neighbors. Each candidate is evaluated using 5-fold stratified cross-validation on the training set only, with classification accuracy and multi-class ROC-AUC as metrics.
+
+```{r}
+#| label: knn-tune
+k_values <- c(5, 15, 25, 31, 51, 71, 101)
+
+knn_spec <- nearest_neighbor(neighbors = tune(), weight_func = weighting) |>
+  set_engine("kknn") |>
+  set_mode("classification")
+
+knn_wf <- workflow() |>
+  add_recipe(knn_rec) |>
+  add_model(knn_spec)
+
+knn_grid <- tibble(neighbors = k_values)
+
+set.seed(197)
+knn_tuned <- tune_grid(
+  knn_wf,
+  resamples = spotify_folds,
+  grid = knn_grid,
+  metrics = metric_set(accuracy, roc_auc)
+)
+```
+
+This chunk sets up KNN, which classifies a song by finding the k most similar songs in the training data (based on their audio features) and letting those neighbors vote on its genre. It then tries seven different values of k to see how many neighbors should get a vote.
+
+```{r}
+#| label: knn-table
+
+knn_results <- collect_metrics(knn_tuned) |>
+  select(neighbors, .metric, mean, std_err) |>
+  pivot_wider(names_from = .metric, values_from = c(mean, std_err)) |>
+  arrange(neighbors) |>
+  select(
+    k = neighbors,
+    mean_accuracy = mean_accuracy,
+    se_accuracy = std_err_accuracy,
+    mean_roc_auc = mean_roc_auc,
+    se_roc_auc = std_err_roc_auc
+  )
+
+knn_results |>
+  knitr::kable(
+    digits = 4,
+    caption = paste0("5-fold CV performance for ", weight_label, " KNN by k")
+  )
+```
+
+This table summarizes how well the neighbor vote worked for each k: accuracy is how often the predicted genre was correct, ROC-AUC is how well the model ranks the true genre above the others, and the standard errors show how much results varied across folds.
+
+```{r}
+#| label: knn-plot
+#| fig-cap: !expr paste0("Cross-validated accuracy and ROC-AUC across values of k (", weight_label, " weighting)")
+
+collect_metrics(knn_tuned) |>
+  ggplot(aes(x = neighbors, y = mean)) +
+  geom_line() +
+  geom_point() +
+  geom_errorbar(aes(ymin = mean - std_err, ymax = mean + std_err), width = 2) +
+  facet_wrap(~ .metric, scales = "free_y") +
+  scale_x_continuous(breaks = k_values) +
+  labs(x = "Number of neighbors (k)", y = "Mean 5-fold CV estimate") +
+  theme_minimal()
+```
+
+The plot shows the core KNN tradeoff: with very few neighbors the vote is noisy and easily thrown off by one odd song, while with too many neighbors the vote blurs together songs that are not really similar. The best k sits in between.
+
+```{r}
+#| label: knn-select
+
+best_k <- select_best(knn_tuned, metric = "roc_auc")
+best_row <- knn_results |> filter(k == best_k$neighbors)
+```
+
+This chunk picks the winning neighborhood size, the k with the highest cross-validated ROC-AUC.
+
+Using mean ROC-AUC as the selection criterion, cross-validation favors k = 51 for the standard KNN model, which achieves a mean ROC-AUC of 0.792 and a mean accuracy of 0.461.
+
+We finalize the workflow with the selected k, refit it on the full training set, and evaluate it once on the test set to obtain an unbiased estimate of performance.
+
+```{r}
+#| label: knn-final
+
+final_knn_wf <- finalize_workflow(knn_wf, best_k)
+
+final_knn_fit <- last_fit(
+  final_knn_wf,
+  spotify_split,
+  metrics = metric_set(accuracy, roc_auc)
+)
+
+collect_metrics(final_knn_fit) |>
+  select(.metric, .estimate) |>
+  knitr::kable(
+    digits = 4,
+    caption = paste0("Test-set performance for ", weight_label, " KNN (k = ", best_k$neighbors, ")")
+  )
+```
+
+Finally, we evaluated the model with k = 51 on the 540 held-out test songs, which it had never seen. It achieved an accuracy of about 0.426 and a ROC-AUC of 0.780. For context, with six evenly balanced genres, random guessing would be right only about 17% of the time, so the model is roughly 2.5 times better than chance. These results are close to the cross-validation estimates from the training data (accuracy 0.461, ROC-AUC 0.792), with drops of only about 0.035 in accuracy and 0.012 in ROC-AUC. A small drop is expected, since k was chosen because it scored best in cross-validation. The close agreement suggests the model is not badly overfit and should perform similarly on new songs. Overall accuracy is still modest, which suggests that audio features alone only partly separate these genres.
+
 
 ### Comparing Uniform vs. Distance-Weighted Accuracy
 - Plot CV accuracy across $k$ for both weighting methods and highlight where one wins (ideally same graph)
