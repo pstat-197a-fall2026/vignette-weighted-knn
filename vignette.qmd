@@ -400,29 +400,6 @@ This chunk picks the winning neighborhood size, the k with the highest cross-val
 
 Using mean ROC-AUC as the selection criterion, cross-validation favors k = 51 for the standard KNN model, which achieves a mean ROC-AUC of 0.792 and a mean accuracy of 0.461.
 
-We finalize the workflow with the selected k, refit it on the full training set, and evaluate it once on the test set to obtain an unbiased estimate of performance.
-
-```{r}
-#| label: knn-final
-
-final_knn_wf <- finalize_workflow(knn_wf, best_k)
-
-final_knn_fit <- last_fit(
-  final_knn_wf,
-  spotify_split,
-  metrics = metric_set(accuracy, roc_auc)
-)
-
-collect_metrics(final_knn_fit) |>
-  select(.metric, .estimate) |>
-  knitr::kable(
-    digits = 4,
-    caption = paste0("Test-set performance for rectangular KNN (k = ", best_k$neighbors, ")")
-  )
-```
-
-Finally, we evaluated the model with k = 51 on the 540 held-out test songs, which it had never seen. It achieved an accuracy of about 0.426 and a ROC-AUC of 0.780. For context, with six evenly balanced genres, random guessing would be right only about 17% of the time, so the model is roughly 2.5 times better than chance. These results are close to the cross-validation estimates from the training data (accuracy 0.461, ROC-AUC 0.792), with drops of only about 0.035 in accuracy and 0.012 in ROC-AUC. A small drop is expected, since k was chosen because it scored best in cross-validation. The close agreement suggests the model is not badly overfit and should perform similarly on new songs. Overall accuracy is still modest, which suggests that audio features alone only partly separate these genres.
-
 ### Inverse-Distance Weighted KNN with Tuned Neighborhood Size
 
 To evaluate whether weighting neighbors by proximity improves classification, we fit an inverse-distance weighted KNN classifier using the `kknn` engine with `weight_func = "inv"`. Unlike standard (`"rectangular"`) KNN, which gives all $k$ neighbors an equal vote, inverse-distance weighting assigns each neighbor a weight inversely proportional to its Euclidean distance from the query song ($w_i \propto 1 / d_i$). We pair this specification with `knn_rec` inside a `tidymodels` workflow and tune $k$ across the exact same candidate grid (`k = 5, 15, 25, 31, 51, 71, 101`) using our 5 stratified cross-validation folds on the training set.
