@@ -2398,20 +2398,32 @@ window.Quarto = {
 </header>
 
 
-<p>Brief description of general topic of vignette</p>
+<p>This vignette is about distance-weighted k-nearest neighbors classification and hyperparameter tuning in R using tidymodels.</p>
 <section id="conceptual-overview" class="level2">
 <h2 class="anchored" data-anchor-id="conceptual-overview">Conceptual Overview</h2>
 <section id="standard-k-nearest-neighbors" class="level3">
 <h3 class="anchored" data-anchor-id="standard-k-nearest-neighbors">Standard K-Nearest Neighbors</h3>
-<ul>
-<li>Explain equal-vote KNN and how distant neighbors hurt accuracy near boundaries or at large <span class="math inline">\(k\)</span>.</li>
-</ul>
+<p>In standard KNN, or “equal-vote” KNN, the algorithm computes distances to all observations in the training data, selects the <span class="math inline">\(k\)</span> nearest neighbors, and then classifies the observation based on the observed outcomes. This can be equivalently written as</p>
+<p><span class="math display">\[
+\begin{aligned}
+\hat{f}_k(x)&amp;=\frac{1}{k}\sum_{i\in \mathcal{N}_k(x)}f(x_i) \\
+\mathcal{N}_k(x_i)&amp;=\mathop{\mathrm{arg\,min}}_{S\subseteq \{1,\ldots, n\}, |S|=k} \sum_{i\in S}d(\mathbf{x}_i, \mathbf{x}&#39;)
+\end{aligned}
+\]</span></p>
+<p>where <span class="math inline">\(\mathcal{N}_k(x)\)</span> represents the set of indices of the <span class="math inline">\(k\)</span> nearest observations to the observation of interest <span class="math inline">\(x_i\)</span>, with <span class="math inline">\(d(\mathbf{x_i}, \mathbf{x}&#39;)\)</span> representing the Euclidean distance between an observation and any other point.</p>
+<p>For this equal vote formula, all <span class="math inline">\(k\)</span> selected observations have equal voting power when it comes to making a classification outcome. With the given formula for calculating <span class="math inline">\(\hat{f}_k(x)\)</span> above, the weights for all of the selected parts of the set are equal, meaning observations may have larger or smaller Euclidean distances yet still have the same influence.</p>
+<p>As such, this algorithm works best in spaces with small <span class="math inline">\(k\)</span> and sparse data, such to not let neighbors outside of an observation’s own classification unduly influence the prediction compared to more close observations. However, when the feature space becomes very complex and neighbor distances vary significantly, the algorithm becomes much less adaptable.</p>
 </section>
 <section id="distance-weighted-voting" class="level3">
 <h3 class="anchored" data-anchor-id="distance-weighted-voting">Distance-Weighted Voting</h3>
-<ul>
-<li>Introduce inverse-distance weighting (<span class="math inline">\(w_i = 1/d_i\)</span>) and how closer neighbors get more voting power</li>
-</ul>
+<p>Distance-weighted voting, specifically inverse-distance in the case of this vignette, changes the weight parameter above from <span class="math inline">\(w_i=\frac{1}{k}\)</span> to</p>
+<p><span class="math display">\[
+w_i=\frac{1/d(\mathbf{x}, \mathbf{x}_i)}{\sum_{j\in\mathcal{N}_k(x)}1/d(\mathbf{x}, \mathbf{x}_j)}
+\]</span></p>
+<p>where <span class="math inline">\(w_i\)</span> now represents the Euclidean distance between a given observation and the <span class="math inline">\(i^{\text{th}}\)</span> nearest observation, which is normalized by the sum of all the <span class="math inline">\(k\)</span>-nearest observations. In the rare case of a distance of zero, the weight is in essence infinite, so it forces that observation’s weight as that class.</p>
+<p>With this weight function, a neighbor’s weight is inversely proportional to its distance from the given observation. This means that the function is monotone decreasing in distance, so closer neighbors have more weight on the final observation.</p>
+<p>In terms of the bias-variance tradeoff, by influencing the weight term we introduce slight variance into the model in an effort to reduce bias. However, in analyzing the bias-variance decomposition of KNN, this is not the only source of bias– the tuning of <span class="math inline">\(k\)</span> is also important to achieving a good tradeoff, with small values of <span class="math inline">\(k\)</span> typically having lower bias and higher variance, and larger values having higher bias and lower variance.</p>
+<p>As such, just like choosing a size of <span class="math inline">\(k\)</span>, there is no absolute answer in choosing a voting weight– it is something that is dependent on the feature space of the training data. However, through exploratory data analysis, we confirmed that for the purposes of this vignette distance-weighted voting is the appropriate weighting for neighbors.</p>
 </section>
 <section id="feature-scaling-distance-metrics" class="level3">
 <h3 class="anchored" data-anchor-id="feature-scaling-distance-metrics">Feature Scaling &amp; Distance Metrics</h3>
@@ -2804,6 +2816,8 @@ $ tempo            &lt;dbl&gt; 106.028, 125.036, 172.766, 125.996, 125.992, 125.
 </section>
 <section id="preprocessing-traintest-split" class="level3">
 <h3 class="anchored" data-anchor-id="preprocessing-traintest-split">Preprocessing &amp; Train/Test Split</h3>
+<p>Before fitting any models, we convert <code>playlist_genre</code> to a factor and partition the dataset using an 80/20 stratified train–test split. Stratifying by genre guarantees that all six classes remain evenly balanced, allocating 360 songs per genre to the training set (2,160 total) and 90 songs per genre to the test set (540 total). Locking away the test set at this stage helps prevent data leakage during hyperparameter tuning.</p>
+<p>Next, we define a <code>recipes</code> preprocessing pipeline on the training data. We assign <code>&quot;ID&quot;</code> roles to <code>track_id</code>, <code>track_name</code>, and <code>track_artist</code> so they remain attached for reference while still being excluded from Euclidean distance calculations. We apply <code>step_normalize()</code> to standardize all nine numeric audio predictors to mean 0 and standard deviation 1. Finally, we partition the training set into 5 stratified cross-validation folds (<code>vfold_cv</code>) so candidate models can be compared fairly before touching the test set.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">#1 Loading processed Spotify sample and converting outcome to a factor</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>spotify <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">&quot;data/processed/spotify_sample.csv&quot;</span>) <span class="sc">|&gt;</span></span>
@@ -2990,7 +3004,7 @@ $ tempo            &lt;dbl&gt; 106.028, 125.036, 172.766, 125.996, 125.992, 125.
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>best_row <span class="ot">&lt;-</span> knn_results <span class="sc">|&gt;</span> <span class="fu">filter</span>(k <span class="sc">==</span> best_k<span class="sc">$</span>neighbors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>This chunk picks the winning neighborhood size, the k with the highest cross-validated ROC-AUC.</p>
-<p>Using mean ROC-AUC as the selection criterion, cross-validation favors <span class="math inline">\(k = 51\)</span> for the standard KNN model, which achieves a mean ROC-AUC of 0.792 and a mean accuracy of 0.461.</p>
+<p>Using mean ROC-AUC as the selection criterion, cross-validation favors <span class="math inline">\(k = 51\)</span> for the standard KNN model, which achieves a mean ROC-AUC of0.792 and a mean accuracy of 0.461.</p>
 </section>
 <section id="inverse-distance-weighted-knn-with-tuned-neighborhood-size" class="level3">
 <h3 class="anchored" data-anchor-id="inverse-distance-weighted-knn-with-tuned-neighborhood-size">Inverse-Distance Weighted KNN with Tuned Neighborhood Size</h3>
@@ -3123,7 +3137,7 @@ $ tempo            &lt;dbl&gt; 106.028, 125.036, 172.766, 125.996, 125.992, 125.
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>best_inv_k <span class="ot">&lt;-</span> <span class="fu">select_best</span>(inv_tuned, <span class="at">metric =</span> <span class="st">&quot;roc_auc&quot;</span>)</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>best_inv_row <span class="ot">&lt;-</span> inv_results <span class="sc">|&gt;</span> <span class="fu">filter</span>(k <span class="sc">==</span> best_inv_k<span class="sc">$</span>neighbors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Using mean ROC-AUC as the selection criterion, cross-validation favors <span class="math inline">\(k = 51\)</span> for the inverse-distance model, achieving a mean ROC-AUC of 0.7951 (SE = 0.0053) and a mean accuracy of 0.4657 (SE = 0.0094). In overlapping regions of the audio feature space, expanding the neighborhood size stabilizes predictions against isolated outlier songs, while inverse-distance weighting ensures that the closest neighbors still carry the greatest voting influence rather than being outvoted by points near the outer edge of the neighborhood.</p>
+<p>Using mean ROC-AUC as the selection criterion, cross-validation favors <span class="math inline">\(k = 51\)</span> for the inverse-distance model, achieving a mean ROC-AUC of0.7951 (SE = 0.0053) and a mean accuracy of0.4657 (SE = 0.0094). In overlapping regions of the audio feature space, expanding the neighborhood size stabilizes predictions against isolated outlier songs, while inverse-distance weighting ensures that the closest neighbors still carry the greatest voting influence rather than being outvoted by points near the outer edge of the neighborhood.</p>
 </section>
 <section id="comparing-uniform-vs.-distance-weighted-performance" class="level3">
 <h3 class="anchored" data-anchor-id="comparing-uniform-vs.-distance-weighted-performance">Comparing Uniform vs. Distance-Weighted Performance</h3>

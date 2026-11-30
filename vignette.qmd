@@ -419,7 +419,7 @@ best_row <- knn_results |> filter(k == best_k$neighbors)
 
 This chunk picks the winning neighborhood size, the k with the highest cross-validated ROC-AUC.
 
-Using mean ROC-AUC as the selection criterion, cross-validation favors $k = `r best_k$neighbors`$ for the standard KNN model, which achieves a mean ROC-AUC of`r round(best_row$mean_roc_auc, 3)` and a mean accuracy of `r round(best_row$mean_accuracy, 3)\`.
+Using mean ROC-AUC as the selection criterion, cross-validation favors $k = `r best_k$neighbors`$ for the standard KNN model, which achieves a mean ROC-AUC of`r round(best_row$mean_roc_auc, 3)` and a mean accuracy of `r round(best_row$mean_accuracy, 3)`.
 
 ### Inverse-Distance Weighted KNN with Tuned Neighborhood Size
 
@@ -493,7 +493,7 @@ best_inv_k <- select_best(inv_tuned, metric = "roc_auc")
 best_inv_row <- inv_results |> filter(k == best_inv_k$neighbors)
 ```
 
-Using mean ROC-AUC as the selection criterion, cross-validation favors $k = `r best_inv_k$neighbors`$ for the inverse-distance model, achieving a mean ROC-AUC of`r round(best_inv_row$mean_roc_auc, 4)` (SE = `r round(best_inv_row$se_roc_auc, 4)`) and a mean accuracy of`r round(best_inv_row$mean_accuracy, 4)` (SE = `r round(best_inv_row$se_accuracy, 4)\`). In overlapping regions of the audio feature space, expanding the neighborhood size stabilizes predictions against isolated outlier songs, while inverse-distance weighting ensures that the closest neighbors still carry the greatest voting influence rather than being outvoted by points near the outer edge of the neighborhood.
+Using mean ROC-AUC as the selection criterion, cross-validation favors $k = `r best_inv_k$neighbors`$ for the inverse-distance model, achieving a mean ROC-AUC of`r round(best_inv_row$mean_roc_auc, 4)` (SE = `r round(best_inv_row$se_roc_auc, 4)`) and a mean accuracy of`r round(best_inv_row$mean_accuracy, 4)` (SE = `r round(best_inv_row$se_accuracy, 4)`). In overlapping regions of the audio feature space, expanding the neighborhood size stabilizes predictions against isolated outlier songs, while inverse-distance weighting ensures that the closest neighbors still carry the greatest voting influence rather than being outvoted by points near the outer edge of the neighborhood.
 
 ### Comparing Uniform vs. Distance-Weighted Performance
 
