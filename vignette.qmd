@@ -1,6 +1,6 @@
 ---
 title: "Distance-Weighted K-Nearest Neighbors Classification in R"
-author: "Miles Reynolds, Nic, Ruixi, Katrina, Daniel"
+author: "Miles Reynolds, Nic Chan, Ruixi Zhang, Katrina Topchiyan, Daniel Nickolov"
 format:
   html:
     toc: true
