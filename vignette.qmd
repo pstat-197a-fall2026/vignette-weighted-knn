@@ -290,6 +290,11 @@ Overall, the dataset is balanced, and the audio features show meaningful differe
 
 
 ### Preprocessing & Train/Test Split
+
+Before fitting any models, we convert `playlist_genre` to a factor and partition the dataset using an 80/20 stratified train–test split. Stratifying by genre guarantees that all six classes remain evenly balanced, allocating 360 songs per genre to the training set (2,160 total) and 90 songs per genre to the test set (540 total). Locking away the test set at this stage helps prevent data leakage during hyperparameter tuning.
+
+Next, we define a `recipes` preprocessing pipeline on the training data. We assign `"ID"` roles to `track_id`, `track_name`, and `track_artist` so they remain attached for reference while still being excluded from Euclidean distance calculations. We apply `step_normalize()` to standardize all nine numeric audio predictors to mean 0 and standard deviation 1. Finally, we partition the training set into 5 stratified cross-validation folds (`vfold_cv`) so candidate models can be compared fairly before touching the test set.
+
 ```{r}
 #1 Loading processed Spotify sample and converting outcome to a factor
 spotify <- read_csv("data/processed/spotify_sample.csv") |>
