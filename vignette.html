@@ -3004,7 +3004,7 @@ $ tempo            &lt;dbl&gt; 106.028, 125.036, 172.766, 125.996, 125.992, 125.
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>best_row <span class="ot">&lt;-</span> knn_results <span class="sc">|&gt;</span> <span class="fu">filter</span>(k <span class="sc">==</span> best_k<span class="sc">$</span>neighbors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>This chunk picks the winning neighborhood size, the k with the highest cross-validated ROC-AUC.</p>
-<p>Using mean ROC-AUC as the selection criterion, cross-validation favors <span class="math inline">\(k = 51\)</span> for the standard KNN model, which achieves a mean ROC-AUC of0.792 and a mean accuracy of 0.461.</p>
+<p>Using mean ROC-AUC as the selection criterion, cross-validation favors <span class="math inline">\(k = 51\)</span> for the standard KNN model, which achieves a mean ROC-AUC of 0.792 and a mean accuracy of 0.461.</p>
 </section>
 <section id="inverse-distance-weighted-knn-with-tuned-neighborhood-size" class="level3">
 <h3 class="anchored" data-anchor-id="inverse-distance-weighted-knn-with-tuned-neighborhood-size">Inverse-Distance Weighted KNN with Tuned Neighborhood Size</h3>
@@ -3137,7 +3137,7 @@ $ tempo            &lt;dbl&gt; 106.028, 125.036, 172.766, 125.996, 125.992, 125.
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>best_inv_k <span class="ot">&lt;-</span> <span class="fu">select_best</span>(inv_tuned, <span class="at">metric =</span> <span class="st">&quot;roc_auc&quot;</span>)</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>best_inv_row <span class="ot">&lt;-</span> inv_results <span class="sc">|&gt;</span> <span class="fu">filter</span>(k <span class="sc">==</span> best_inv_k<span class="sc">$</span>neighbors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Using mean ROC-AUC as the selection criterion, cross-validation favors <span class="math inline">\(k = 51\)</span> for the inverse-distance model, achieving a mean ROC-AUC of0.7951 (SE = 0.0053) and a mean accuracy of0.4657 (SE = 0.0094). In overlapping regions of the audio feature space, expanding the neighborhood size stabilizes predictions against isolated outlier songs, while inverse-distance weighting ensures that the closest neighbors still carry the greatest voting influence rather than being outvoted by points near the outer edge of the neighborhood.</p>
+<p>Using mean ROC-AUC as the selection criterion, cross-validation favors <span class="math inline">\(k = 51\)</span> for the inverse-distance model, achieving a mean ROC-AUC of 0.7951 (SE = 0.0053) and a mean accuracy of 0.4657 (SE = 0.0094). In overlapping regions of the audio feature space, expanding the neighborhood size stabilizes predictions against isolated outlier songs, while inverse-distance weighting ensures that the closest neighbors still carry the greatest voting influence rather than being outvoted by points near the outer edge of the neighborhood.</p>
 </section>
 <section id="comparing-uniform-vs.-distance-weighted-performance" class="level3">
 <h3 class="anchored" data-anchor-id="comparing-uniform-vs.-distance-weighted-performance">Comparing Uniform vs. Distance-Weighted Performance</h3>
