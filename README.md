@@ -18,14 +18,23 @@ This vignette provides an introduction to *k*-NN (k-Nearest Neighbor) categorica
 
 ```plaintext
 vignette-weighted-knn/
-  |--data
-    |--processed
-    |--raw
+  |--data                                 
+    |--processed                          cleaned and reduced data sample (in folder)
+    |--raw                                raw data file (in folder)
   |--scripts
-  |--vignette-weighted-knn.html
-  |--vignette-weighted-knn.qmd
+    |--data-cleaning.R                    script that cleans the raw Spotify dataset and generates spotify_sample.csv
+    |--vignette-script.R                  line-annotated script that reproduces every result in the vignette
+    |--drafts
+  |--vignette.html                        the rendered vignette 
+  |--vignette.qmd                         the vignette (qmd source)
   |--README.md
+  |--vignette-weighted-knn.Rproj          RStudio project file
+  |--LICENSE
+  |--.gitignore
 ```
+- vignette.html is the main document. Open it in a browser to read the vignette.
+- vignette.qmd is the source for the vignette. Knitting it regenerates vignette.html.
+- scripts/vignette-script.R runs the whole analysis, with a comment on each step.
 
 ### Key Files
 
