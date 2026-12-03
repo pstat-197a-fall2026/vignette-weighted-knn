@@ -1,4 +1,4 @@
-# viginette-weighted-knn
+# vignette-weighted-knn
 Vignette on distance-weighted k-nearest neighbors classification and hyperparameter tuning in R using tidymodels.
 
 ## Contributors
@@ -10,7 +10,7 @@ Vignette on distance-weighted k-nearest neighbors classification and hyperparame
 
 ## Vignette Abstract
 
-This vignette provides an introduction to *k*-NN (k-Nearest Neighbor) categorical classification, including a background on the tuning of *k* and the methodology of deciding on a value of *k*. In this vignette, we experiment with tuning parameters of *k* to explore how it affects different measures of interest, such as ROC-AUC and predictive accuracy. In doing this, we ultimately decide on a best value of *k* and report findings for classification results. By the end of this vignette, the reader should  be able to understand the methodologies motivating *k*-NN, how to test different values of *k* and deciding on a final value, and interpreting the results with respect to its limitations.
+This vignette provides an introduction to distance-weighted *k*-NN (*k*-Nearest Neighbor) categorical classification, including a background on the tuning of *k* and the methodology of deciding on a value of *k*. Using a balanced sample of 2,700 Spotify tracks across six playlist genres and nine audio features, we experiment with tuning neighborhood sizes (*k*) and comparing standard equal-vote voting against inverse-distance weighting across metrics such as ROC-AUC and predictive accuracy. In doing this, we select an optimal value of *k = 51* with inverse-distance weighting (0.7951 cross-validated ROC-AUC) and report classification results on the held-out test set (44.8% accuracy and 0.783 ROC-AUC). By the end of this vignette, the reader should be able to understand the methodologies motivating distance-weighted *k*-NN, how to test different values of *k* and decide on a final model, and how to interpret the results with respect to its limitations.
 
 ## Repository Contents
 
@@ -32,7 +32,7 @@ vignette-weighted-knn/
   |--LICENSE
   |--.gitignore
 ```
-- vignette.html is the main document. Open it in a browser to read the vignette.
+- vignette.html is the main document. Open it in a browser to access the vignette.
 - vignette.qmd is the source for the vignette. Knitting it regenerates vignette.html.
 - scripts/vignette-script.R runs the whole analysis, with a comment on each step.
 
