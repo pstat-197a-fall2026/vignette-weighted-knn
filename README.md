@@ -32,11 +32,13 @@ vignette-weighted-knn/
   |--LICENSE
   |--.gitignore
 ```
-- vignette.html is the main document. Open it in a browser to access the vignette.
-- vignette.qmd is the source for the vignette. Knitting it regenerates vignette.html.
-- scripts/vignette-script.R runs the whole analysis, with a comment on each step.
 
 ### Key Files
+1. **`vignette.html`**: The primary rendered HTML vignette containing the conceptual overview, code demonstrations, tables, and visualizations. Open this file in any web browser to view the completed document.
+2. **`vignette.qmd`**: The Quarto source document used to generate `vignette.html`. Rendering this file reproduces the formatted narrative and outputs (requires `tidyverse`, `tidymodels`, and `kknn`).
+3. **`scripts/vignette-script.R`**: A standalone, line-annotated R script extracted from `vignette.qmd` that reproduces all analyses, tables, and figures end-to-end.
+4. **`scripts/data-cleaning.R`**: The preprocessing script that filters the raw Spotify dataset, removes missing or duplicate tracks, and samples 450 songs per genre to produce `data/processed/spotify_sample.csv`.
+5. **`data/processed/spotify_sample.csv`**: The balanced 2,700-song dataset (across six genres and nine audio predictors) used directly in the vignette.
 
 ## References
 1. Dudani, Sahibsingh A. "The Distance-Weighted *k*-Nearest-Neighbor Rule." *IEEE Transactions on Systems, Man, and Cybernetics* SMC-6, no. 4 (1976): 325-327. https://doi.org/10.1109/TSMC.1976.5408784.
